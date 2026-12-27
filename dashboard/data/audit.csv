@@ -1,2 +1,0 @@
-raw_rows,rows_after_dedupe,duplicate_rows_removed,utc_raw_rows,test_orders_removed,cancelled_rows,refund_rows,delivered_orders_cleaned,night_store_cost_total
-340249,336547,3702,102224,900,8691,10005,316981,2060800.0
