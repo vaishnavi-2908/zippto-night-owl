@@ -1,0 +1,43 @@
+-- Zippto Night Owl - Power BI measures
+-- Create a blank table named Measures (Modeling -> New table: Measures = ROW("x", 0)),
+-- then paste each measure below one by one (Home -> New measure) and select table Measures.
+
+-- Core KPIs (M5)
+Total Orders = COUNTROWS('fact_orders')
+GMV = SUM('fact_orders'[gmv])
+Net GMV after Refunds = SUM('fact_orders'[net_gmv])
+Discount = SUM('fact_orders'[discount])
+Net Revenue = SUM('fact_orders'[net_revenue])
+Rider Cost = SUM('fact_orders'[rider_cost])
+Packaging Cost = SUM('fact_orders'[packaging_cost])
+Store Cost = SUM('fact_orders'[store_cost])
+Total CM = SUM('fact_orders'[cm])
+AOV = DIVIDE([GMV], [Total Orders])
+CM per Order = DIVIDE([Total CM], [Total Orders])
+Night Orders = CALCULATE([Total Orders], 'fact_orders'[band] = "night")
+Day Orders = CALCULATE([Total Orders], 'fact_orders'[band] = "day")
+Night Share % = DIVIDE([Night Orders], [Total Orders])
+On-time % = DIVIDE(SUM('fact_orders'[on_time]), [Total Orders])
+Refund Rate % = DIVIDE(SUM('fact_orders'[refund_gmv]), [GMV]) * -1
+
+Night Repeat Rate % =
+VAR NightOrders = FILTER(ALL('fact_orders'), 'fact_orders'[band] = "night")
+VAR PerCustomer = GROUPBY(NightOrders, 'fact_orders'[customer_id], "n", COUNTX(CURRENTGROUP(), 'fact_orders'[order_id]))
+VAR RepeatCustomers = COUNTROWS(FILTER(PerCustomer, [n] >= 2))
+RETURN DIVIDE(RepeatCustomers, COUNTROWS(PerCustomer))
+
+Night CM per Order = CALCULATE([CM per Order], 'fact_orders'[band] = "night")
+Day CM per Order = CALCULATE([CM per Order], 'fact_orders'[band] = "day")
+
+-- Experiment (M4): free delivery vs control
+Assigned Users Free Delivery = CALCULATE(DISTINCTCOUNT('experiment_assignment'[customer_id]), 'experiment_assignment'[experiment_group] = "free_delivery")
+Assigned Users Control = CALCULATE(DISTINCTCOUNT('experiment_assignment'[customer_id]), 'experiment_assignment'[experiment_group] = "control")
+Night Orders Free Delivery = CALCULATE([Night Orders], 'fact_orders'[experiment_group] = "free_delivery")
+Night Orders Control = CALCULATE([Night Orders], 'fact_orders'[experiment_group] = "control")
+Night Orders per User Free Delivery = DIVIDE([Night Orders Free Delivery], [Assigned Users Free Delivery])
+Night Orders per User Control = DIVIDE([Night Orders Control], [Assigned Users Control])
+Free Delivery Lift % = DIVIDE([Night Orders per User Free Delivery], [Night Orders per User Control]) - 1
+Conversion Free Delivery % = DIVIDE(CALCULATE(DISTINCTCOUNT('fact_orders'[customer_id]), 'fact_orders'[band] = "night", 'fact_orders'[experiment_group] = "free_delivery"), [Assigned Users Free Delivery])
+Conversion Control % = DIVIDE(CALCULATE(DISTINCTCOUNT('fact_orders'[customer_id]), 'fact_orders'[band] = "night", 'fact_orders'[experiment_group] = "control"), [Assigned Users Control])
+Night CM per User Free Delivery = DIVIDE(CALCULATE([Total CM], 'fact_orders'[band] = "night", 'fact_orders'[experiment_group] = "free_delivery"), [Assigned Users Free Delivery])
+Night CM per User Control = DIVIDE(CALCULATE([Total CM], 'fact_orders'[band] = "night", 'fact_orders'[experiment_group] = "control"), [Assigned Users Control])
